@@ -1,0 +1,1633 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>⚖️ Sistema de Indicadores Jurídicos</title>
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.0/package/dist/xlsx.full.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 20px; }
+        .container { max-width: 1400px; margin: 0 auto; background: white; border-radius: 15px; box-shadow: 0 10px 40px rgba(0,0,0,0.2); padding: 20px; }
+        header { text-align: center; padding: 20px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border-radius: 10px; margin-bottom: 20px; position: relative; }
+        h1 { font-size: 28px; margin-bottom: 10px; }
+        .status-bar { display: flex; justify-content: space-between; align-items: center; background: #f0f0f0; padding: 15px; border-radius: 8px; margin-bottom: 20px; flex-wrap: wrap; gap: 10px; }
+        .btn { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none; padding: 10px 20px; border-radius: 8px; cursor: pointer; font-weight: bold; transition: transform 0.2s; font-size: 14px; white-space: nowrap; }
+        .btn:hover { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4); }
+        .btn:active { transform: translateY(0); }
+        .btn-danger { background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); }
+        .btn-success { background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); }
+        .btn-warning { background: linear-gradient(135deg, #fa709a 0%, #fee140 100%); }
+        .btn-secondary { background: #6c757d; }
+        .btn-outline { background: transparent; border: 2px solid #667eea; color: #667eea; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; background: white; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #ddd; }
+        th { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; position: sticky; top: 0; }
+        tr:hover { background: #f5f5f5; }
+        .modal { display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); overflow-y: auto; }
+        .modal-content { background: white; margin: 3% auto; padding: 30px; width: 90%; max-width: 600px; border-radius: 15px; box-shadow: 0 10px 40px rgba(0,0,0,0.3); animation: slideIn 0.3s; position: relative; max-height: 90vh; overflow-y: auto; }
+        @keyframes slideIn { from { transform: translateY(-50px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        .close { position: absolute; top: 15px; right: 20px; font-size: 28px; font-weight: bold; cursor: pointer; color: #667eea; z-index: 10; }
+        .close:hover { color: #f5576c; }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; color: #555; font-size: 14px; }
+        input, select, textarea { width: 100%; padding: 10px; border: 2px solid #ddd; border-radius: 8px; font-size: 14px; }
+        input:focus, select:focus, textarea:focus { outline: none; border-color: #667eea; box-shadow: 0 0 10px rgba(102, 126, 234, 0.3); }
+        .notification { position: fixed; top: 20px; right: 20px; padding: 15px 25px; border-radius: 8px; color: white; font-weight: bold; box-shadow: 0 5px 15px rgba(0,0,0,0.3); z-index: 9999; animation: slideInRight 0.3s, fadeOut 0.5s 2.5s forwards; }
+        @keyframes slideInRight { from { transform: translateX(400px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+        @keyframes fadeOut { to { opacity: 0; transform: translateX(400px); } }
+        .success { background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); }
+        .error { background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); }
+        .warning { background: linear-gradient(135deg, #fa709a 0%, #fee140 100%); }
+        .info { background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%); color: #333; }
+        .loading { text-align: center; padding: 20px; color: #667eea; font-weight: bold; }
+        .sync-status { font-size: 12px; color: #666; margin-top: 5px; }
+        .online { color: #00cc66; font-weight: bold; }
+        .offline { color: #f5576c; font-weight: bold; }
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-top: 20px; }
+        .stat-card { background: white; padding: 15px; border-radius: 10px; box-shadow: 0 5px 15px rgba(0,0,0,0.1); text-align: center; }
+        .stat-number { font-size: 28px; font-weight: bold; color: #667eea; margin: 8px 0; }
+        .stat-label { color: #666; font-size: 13px; }
+        .filters { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; align-items: center; }
+        .filters select, .filters button { padding: 8px 15px; font-size: 14px; }
+        .modal-buttons { display: flex; gap: 10px; justify-content: center; margin-top: 25px; margin-bottom: 10px; flex-wrap: wrap; }
+        .modal-buttons button { flex: 1; min-width: 140px; padding: 12px; font-size: 14px; }
+        .date-error { color: #f5576c; font-size: 12px; margin-top: 5px; display: none; }
+        @media (max-width: 768px) {
+            .modal-content { margin: 2% auto; padding: 20px; max-width: 95%; }
+            .modal-buttons { flex-direction: column; }
+            .modal-buttons button { width: 100%; }
+            .status-bar { flex-direction: column; align-items: stretch; }
+            .filters { flex-direction: column; }
+        }
+        .config-badge { background: #00b894; color: white; padding: 5px 10px; border-radius: 5px; font-size: 12px; font-weight: bold; }
+        .retry-section { text-align: center; margin: 20px 0; padding: 15px; background: #fff3cd; border-radius: 8px; display: none; border-left: 4px solid #ffc107; }
+        .multiuser-badge { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 5px 12px; border-radius: 20px; font-size: 12px; font-weight: bold; display: inline-block; margin-left: 10px; }
+        .badge-online { background: #00b894; animation: pulse 2s infinite; }
+        .badge-offline { background: #d63031; }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.7; } }
+        .quick-actions { display: flex; gap: 8px; margin-bottom: 15px; flex-wrap: wrap; justify-content: center; transition: opacity 0.2s; }
+        .quick-actions button { padding: 8px 15px; font-size: 13px; }
+        .error-details { background: #ffebee; border-left: 4px solid #f44336; padding: 10px; margin: 10px 0; border-radius: 5px; font-size: 12px; display: none; }
+        .connection-info { background: #e3f2fd; padding: 15px; border-radius: 8px; margin: 15px 0; font-size: 13px; }
+        .connection-info strong { color: #1976d2; }
+        .holiday-badge { background: #ff9800; color: white; padding: 2px 8px; border-radius: 12px; font-size: 11px; }
+        .business-days-info { background: #e8f5e9; padding: 10px; border-radius: 8px; margin: 10px 0; font-size: 13px; border-left: 4px solid #4caf50; }
+        .atypical-badge { background: #ff9800; color: white; padding: 3px 10px; border-radius: 15px; font-size: 12px; font-weight: bold; }
+        .dashboard-section { background: white; padding: 20px; border-radius: 10px; margin-bottom: 20px; box-shadow: 0 3px 10px rgba(0,0,0,0.1); }
+        .dashboard-section h3 { color: #667eea; margin-bottom: 15px; padding-bottom: 10px; border-bottom: 2px solid #f0f0f0; }
+        .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px; margin-top: 15px; }
+        .kpi-item { background: #f8f9fa; padding: 15px; border-radius: 8px; text-align: center; }
+        .kpi-value { font-size: 24px; font-weight: bold; color: #667eea; margin: 5px 0; }
+        .kpi-label { font-size: 12px; color: #666; }
+        .atypical-list { background: #fff3e0; padding: 15px; border-radius: 8px; margin-top: 15px; }
+        .atypical-item { background: white; padding: 10px; margin: 5px 0; border-radius: 5px; border-left: 4px solid #ff9800; }
+        .text-input { display: none; margin-top: 10px; }
+        .sociedad-input { margin-top: 10px; display: none; }
+        .admin-toggle { background: transparent; border: 2px solid #667eea; color: #667eea; font-size: 24px; padding: 5px 15px; border-radius: 50px; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; gap: 8px; }
+        .admin-toggle:hover { background: #667eea; color: white; transform: translateY(-2px); }
+        .hidden-actions { display: none; }
+        .status-bar-actions { display: flex; gap: 8px; align-items: center; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>⚖️ Sistema de Indicadores Jurídicos</h1>
+            <p style="font-size: 16px; margin-top: 8px;">
+                Backend Multiusuario con JSONBin.io 
+                <span class="config-badge">✓ v2.5</span> 
+                <span class="multiuser-badge badge-offline" id="multiuserStatus">👥 Multiusuario</span>
+            </p>
+        </header>
+
+        <!-- BARRA DE ESTADO: conexión + botones siempre visibles -->
+        <div class="status-bar">
+            <div style="flex: 1; min-width: 300px;">
+                <strong>📡 Estado de Conexión:</strong> 
+                <span id="connectionStatus" class="offline">↻ Conectando...</span>
+                <div class="sync-status">Última sincronización: <span id="lastSync">Nunca</span></div>
+            </div>
+            <div class="status-bar-actions">
+                <!-- Botón NUEVO REGISTRO siempre visible -->
+                <button class="btn" onclick="showAddModal()">➕ Nuevo Registro</button>
+                <!-- Botón de administración para mostrar/ocultar acciones adicionales -->
+                <button class="admin-toggle" onclick="toggleActions()" title="Mostrar/ocultar panel de administración">
+                    ⚙️ Administrar
+                </button>
+            </div>
+        </div>
+
+        <div id="retrySection" class="retry-section">
+            <strong>⚠️ Modo Local Activado</strong><br>
+            No se pudo conectar con el servidor. Los datos se están guardando en tu navegador.
+        </div>
+
+        <div id="errorDetails" class="error-details"></div>
+
+        <!-- PANEL DE ACCIONES ADICIONALES (oculto inicialmente) -->
+        <div id="actionPanel" class="quick-actions hidden-actions">
+           <!-- <button class="btn btn-success" onclick="downloadJSON()">💾 Descargar JSON</button>-->
+            <button class="btn btn-warning" onclick="downloadExcel()">📊 Descargar Excel</button>
+            <button class="btn btn-secondary" onclick="showStats()">📈 Estadísticas</button>
+            <!--<button class="btn btn-outline" onclick="showBackupModal()">📁 Gestión de Backups</button>-->
+            <!--<button class="btn btn-danger" onclick="clearData()">🗑️ Limpiar Todo</button>-->
+           <!-- <button class="btn btn-success" onclick="syncData()">🔄 Sincronizar</button>-->
+           <!-- <button class="btn btn-danger" onclick="confirmExit()">🚪 Salir</button>-->
+        </div>
+
+        <div class="business-days-info">
+            <strong>ℹ️ Cálculo de Días Hábiles:</strong> El sistema excluye automáticamente sábados, domingos y festivos oficiales de Colombia (2024-2036). Ejemplo: 01-08-2025 a 31-08-2025 = 19 días hábiles.
+        </div>
+
+        <div class="filters">
+            <select id="pageSize" onchange="updateTable()" style="flex: 1; min-width: 150px;">
+                <option value="8">8 registros</option>
+                <option value="20">20 registros</option>
+                <option value="30" selected>30 registros</option>
+                <option value="50">50 registros</option>
+                <option value="100">100 registros</option>
+                <option value="all">Todos</option>
+            </select>
+        </div>
+
+        <div id="loading" class="loading" style="display: none;">
+            <p>⏳ Conectando con servidor JSONBin.io...</p>
+        </div>
+
+        <div id="tableContainer">
+            <table id="dataTable">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Fecha Recepción</th>
+                        <th>Solicitud</th>
+                        <th>Clase</th>
+                        <th>Recepción</th>
+                        <th>Fecha Respuesta</th>
+                        <th>Horas Atención</th>
+                        <th>Días Hábiles</th>
+                        <th>Sociedad</th>
+                        <th>Responsable</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody id="tableBody">
+                    <!-- Los datos se cargarán aquí -->
+                </tbody>
+            </table>
+        </div>
+
+        <div id="recordCount" style="margin-top: 15px; font-weight: bold; color: #667eea; text-align: center; padding: 10px; background: #f8f9fa; border-radius: 8px;">
+            📂 Total de registros: <span id="count">0</span> | Última actualización local: <span id="lastLocalUpdate">Nunca</span>
+        </div>
+    </div>
+
+    <!-- Modal: Gestión de Backups -->
+    <div id="backupModal" class="modal">
+        <div class="modal-content" style="max-width: 650px;">
+            <span class="close" onclick="closeModal('backupModal')">&times;</span>
+            <h2 style="color: #667eea; margin-bottom: 20px; text-align: center; font-size: 24px;">📁 Gestión de Backups</h2>
+            
+            <div style="background: #e8f5e9; padding: 15px; border-radius: 8px; margin-bottom: 20px; border-left: 4px solid #4caf50;">
+                <strong>📤 Exportar Datos</strong>
+                <div style="display: flex; gap: 10px; margin-top: 10px; flex-wrap: wrap;">
+                    <button class="btn btn-success" onclick="downloadJSON()" style="flex: 1; min-width: 150px;">💾 Descargar JSON</button>
+                    <button class="btn btn-warning" onclick="downloadExcel()" style="flex: 1; min-width: 150px;">📊 Descargar Excel</button>
+                </div>
+            </div>
+
+            <div style="background: #fff3e0; padding: 15px; border-radius: 8px; margin-bottom: 20px; border-left: 4px solid #ff9800;">
+                <strong>📥 Importar Datos</strong>
+                <div style="margin-top: 10px;">
+                    <label style="display: block; margin-bottom: 8px; font-weight: bold; color: #e65100;">Archivo JSON:</label>
+                    <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                        <input type="file" id="jsonFileInput" accept=".json" style="flex: 1; min-width: 200px; padding: 8px; border: 2px solid #ddd; border-radius: 8px;">
+                        <button class="btn btn-secondary" onclick="loadJSONFile()" style="white-space: nowrap;">📁 Cargar</button>
+                    </div>
+                </div>
+                <div style="margin-top: 15px;">
+                    <label style="display: block; margin-bottom: 8px; font-weight: bold; color: #e65100;">Archivo Excel:</label>
+                    <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                        <input type="file" id="excelFileInput" accept=".xlsx,.xls" style="flex: 1; min-width: 200px; padding: 8px; border: 2px solid #ddd; border-radius: 8px;">
+                        <button class="btn btn-secondary" onclick="loadExcelFile()" style="white-space: nowrap;">📂 Cargar</button>
+                    </div>
+                </div>
+            </div>
+
+            <div style="background: #ffebee; padding: 15px; border-radius: 8px; border-left: 4px solid #f44336;">
+                <strong>⚠️ Acciones Peligrosas</strong>
+                <div style="margin-top: 10px;">
+                    <button class="btn btn-danger" onclick="clearData()" style="width: 100%;">🗑️ Limpiar Todos los Registros</button>
+                </div>
+            </div>
+
+            <div id="backupStatus" style="margin-top: 15px; padding: 10px; border-radius: 5px; display: none;"></div>
+
+            <div style="text-align: center; margin-top: 20px;">
+                <button type="button" class="btn" onclick="closeModal('backupModal')" style="width: 200px;">Cerrar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Nuevo Registro -->
+    <div id="addModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal('addModal')">&times;</span>
+            <h2 style="color: #667eea; margin-bottom: 20px; text-align: center; font-size: 22px;">➕ Nuevo Registro</h2>
+            <form id="addForm">
+                <div class="form-group">
+                    <label>📅 Fecha Recepción:</label>
+                    <input type="date" id="fechaRecepcion" required>
+                    <div class="date-error" id="errorRecepcion">❌ No se permiten fechas futuras</div>
+                </div>
+                <div class="form-group">
+                    <label>📝 Solicitud:</label>
+                    <input type="text" id="solicitud" placeholder="Descripción de la solicitud" required>
+                </div>
+                <div class="form-group">
+                    <label>🏷️ Clase:</label>
+                    <select id="clase" required onchange="toggleClaseInput()">
+                        <option value="JURÍDICO" selected>JURÍDICO</option>
+                        <option value="PQR">PQR</option>
+                        <option value="SOCIETARIO">SOCIETARIO</option>
+                        <option value="REQUERIMIENTO JUDICIAL Y ADMINISTRATIVO">REQUERIMIENTO JUDICIAL Y ADMINISTRATIVO</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>📥 Recepción:</label>
+                    <select id="recepcion" required>
+                        <option value="CORREO" selected>CORREO</option>
+                        <option value="VERBAL">VERBAL</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>📅 Fecha Respuesta:</label>
+                    <input type="date" id="fechaRespuesta">
+                    <div class="date-error" id="errorRespuesta">❌ La fecha no puede ser futura ni anterior a la recepción</div>
+                </div>
+                <div class="form-group">
+                    <label>🏢 Sociedad:</label>
+                    <select id="sociedad" required onchange="toggleSociedadInput()">
+                        <option value="ETTC" selected>ETTC</option>
+                        <option value="ENA">ENA</option>
+                        <option value="INPEL">INPEL</option>
+                        <option value="OPTIMIZACIÓN">OPTIMIZACIÓN</option>
+                        <option value="OTRO">Otro - Cuál</option>
+                    </select>
+                    <input type="text" id="sociedadOtro" class="sociedad-input" placeholder="Escribe el nombre de la sociedad">
+                </div>
+                <div class="form-group">
+                    <label>👤 Responsable:</label>
+                    <select id="responsable" required>
+                        <option value="">-- Seleccionar --</option>
+                        <option value="MMDO">MMDO</option>
+                        <option value="JAV">JAV</option>
+                        <option value="MPL">MPL</option>
+                        <option value="ILOC">ILOC</option>
+                        <option value="JAC">JAC</option>
+                    </select>
+                </div>
+                <div class="modal-buttons">
+                    <button type="button" class="btn btn-danger" onclick="closeModal('addModal')">Cancelar</button>
+                    <button type="submit" class="btn">✅ Guardar Registro</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Editar Registro -->
+    <div id="editModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal('editModal')">&times;</span>
+            <h2 style="color: #667eea; margin-bottom: 20px; text-align: center; font-size: 22px;">✏️ Editar Registro</h2>
+            <form id="editForm">
+                <input type="hidden" id="editId">
+                <div class="form-group">
+                    <label>📅 Fecha Recepción:</label>
+                    <input type="date" id="editFechaRecepcion" required>
+                    <div class="date-error" id="errorEditRecepcion">❌ No se permiten fechas futuras</div>
+                </div>
+                <div class="form-group">
+                    <label>📝 Solicitud:</label>
+                    <input type="text" id="editSolicitud" placeholder="Descripción de la solicitud" required>
+                </div>
+                <div class="form-group">
+                    <label>🏷️ Clase:</label>
+                    <select id="editClase" required onchange="toggleEditClaseInput()">
+                        <option value="JURÍDICO">JURÍDICO</option>
+                        <option value="PQR">PQR</option>
+                        <option value="SOCIETARIO">SOCIETARIO</option>
+                        <option value="REQUERIMIENTO JUDICIAL Y ADMINISTRATIVO">REQUERIMIENTO JUDICIAL Y ADMINISTRATIVO</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>📥 Recepción:</label>
+                    <select id="editRecepcion" required>
+                        <option value="CORREO">CORREO</option>
+                        <option value="VERBAL">VERBAL</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>📅 Fecha Respuesta:</label>
+                    <input type="date" id="editFechaRespuesta">
+                    <div class="date-error" id="errorEditRespuesta">❌ La fecha no puede ser futura ni anterior a la recepción</div>
+                </div>
+                <div class="form-group">
+                    <label>🏢 Sociedad:</label>
+                    <select id="editSociedad" required onchange="toggleEditSociedadInput()">
+                        <option value="ETTC">ETTC</option>
+                        <option value="ENA">ENA</option>
+                        <option value="INPEL">INPEL</option>
+                        <option value="OPTIMIZACIÓN">OPTIMIZACIÓN</option>
+                        <option value="OTRO">Otro - Cuál</option>
+                    </select>
+                    <input type="text" id="editSociedadOtro" class="sociedad-input" placeholder="Escribe el nombre de la sociedad">
+                </div>
+                <div class="form-group">
+                    <label>👤 Responsable:</label>
+                    <select id="editResponsable" required>
+                        <option value="">-- Seleccionar --</option>
+                        <option value="MMDO">MMDO</option>
+                        <option value="JAV">JAV</option>
+                        <option value="MPL">MPL</option>
+                        <option value="ILOC">ILOC</option>
+                        <option value="JAC">JAC</option>
+                    </select>
+                </div>
+                <div class="modal-buttons">
+                    <button type="button" class="btn btn-danger" onclick="closeModal('editModal')">Cancelar</button>
+                    <button type="submit" class="btn">✅ Actualizar Registro</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Confirmar Salida -->
+    <div id="exitModal" class="modal">
+        <div class="modal-content" style="max-width: 650px;">
+            <span class="close" onclick="closeModal('exitModal')">&times;</span>
+            <h2 style="color: #f5576c; margin-bottom: 20px; text-align: center; font-size: 24px;">⚠️ ¡ADVERTENCIA IMPORTANTE!</h2>
+            <p style="margin-bottom: 20px; line-height: 1.6; text-align: center; background: #fff3cd; padding: 15px; border-radius: 8px; border-left: 4px solid #ffc107;">
+                <strong>Antes de salir, sincroniza los datos con el servidor.</strong><br><br>
+                Para la gestión de análisis mensual, es <strong>OBLIGATORIO</strong> que los datos estén guardados en JSONBin.io.<br><br>
+                Los datos se utilizan para los reportes de fin de mes y son compartidos por todo el equipo.
+            </p>
+            <div class="modal-buttons">
+                <button type="button" class="btn btn-danger" onclick="forceExit()">🚪 Salir sin Sincronizar</button>
+                <button type="button" class="btn btn-warning" onclick="downloadAndExit()">💾 Descargar JSON y Salir</button>
+                <button type="button" class="btn btn-success" onclick="syncAndExit()">🔄 Sincronizar y Salir</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Dashboard de Estadísticas COMPLETO + FILTRO POR MES -->
+    <div id="statsModal" class="modal">
+        <div class="modal-content" style="width: 95%; max-width: 1200px;">
+            <span class="close" onclick="closeModal('statsModal')">&times;</span>
+            <h2 style="color: #667eea; margin-bottom: 20px; text-align: center; font-size: 24px;">📊 Dashboard de Estadísticas - Análisis Completo</h2>
+            
+            <!-- FILTRO POR MES -->
+            <div class="stats-filter" style="margin-bottom: 20px; display: flex; gap: 10px; align-items: center; justify-content: center; flex-wrap: wrap;">
+                <label for="monthFilter" style="font-weight: bold;">📅 Filtrar por mes:</label>
+                <select id="monthFilter" style="padding: 8px; border-radius: 8px; border: 2px solid #ddd;">
+                    <option value="all">Todos los meses</option>
+                </select>
+                <button class="btn" onclick="applyMonthFilter()">Aplicar filtro</button>
+                <button class="btn btn-secondary" onclick="clearMonthFilter()">Mostrar todos</button>
+            </div>
+            
+            <!-- Resumen General -->
+            <div class="dashboard-section">
+                <h3>📋 Resumen General</h3>
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-label">Total de Registros</div>
+                        <div class="stat-number" id="statTotal">0</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">Promedio Días Hábiles</div>
+                        <div class="stat-number" id="statAvgDays">0</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">Registros sin Responder</div>
+                        <div class="stat-number" id="statPending">0</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">Tasa de Respuesta</div>
+                        <div class="stat-number" id="statResponseRate">0%</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- KPIs de Desempeño -->
+            <div class="dashboard-section">
+                <h3>🎯 KPIs de Desempeño</h3>
+                <div class="kpi-grid">
+                    <div class="kpi-item">
+                        <div class="kpi-label">Meta Días Respuesta</div>
+                        <div class="kpi-value">5 días</div>
+                        <small style="color: #666;">Estándar interno</small>
+                    </div>
+                    <div class="kpi-item">
+                        <div class="kpi-label">Promedio Actual</div>
+                        <div class="kpi-value" id="kpiAvgDays">0</div>
+                        <small style="color: #666;" id="kpiStatus">-</small>
+                    </div>
+                    <div class="kpi-item">
+                        <div class="kpi-label">Cumplimiento Meta</div>
+                        <div class="kpi-value" id="kpiCompliance">0%</div>
+                        <small style="color: #666;" id="kpiComplianceStatus">-</small>
+                    </div>
+                    <div class="kpi-item">
+                        <div class="kpi-label">Casos Críticos</div>
+                        <div class="kpi-value" id="kpiCritical">0</div>
+                        <small style="color: #f5576c;">+10 días hábiles</small>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Estadísticas por Responsable -->
+            <div class="dashboard-section">
+                <h3>👤 Desempeño por Responsable</h3>
+                <div id="statsByResponsible"></div>
+            </div>
+
+            <!-- Casos Atípicos -->
+            <div class="dashboard-section">
+                <h3>⚠️ Casos Atípicos Detectados</h3>
+                <div id="atypicalCases" class="atypical-list">
+                    <p style="color: #666;">No se han detectado casos atípicos</p>
+                </div>
+            </div>
+
+            <!-- Estadísticas por Clase -->
+            <div class="dashboard-section">
+                <h3>🏷️ Estadísticas por Clase</h3>
+                <div id="statsByClass"></div>
+            </div>
+
+            <div style="text-align: center; margin-top: 20px;">
+                <button type="button" class="btn" onclick="closeModal('statsModal')" style="width: 200px;">Cerrar</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ============================================
+        // CONFIGURACIÓN DE JSONBIN.IO - CONFIGURADO DIRECTAMENTE
+        // ============================================
+        
+        const CONFIG = {
+            MASTER_KEY: '$2a$10$Ifj1MYWYrh4kIPGCip.0guIvAsUYFNaYuBfMXpbF7DQ/Af1AQGs5y',
+            BIN_ID: '698de102d0ea881f40b513d7',
+            API_URL: 'https://api.jsonbin.io/v3'
+        };
+
+        let records = [];
+        let isOnline = false;
+        let lastSyncTime = null;
+        let lastLocalUpdateTime = null;
+
+        // ============================================
+        // FUNCIONES AUXILIARES DE FECHA (HORA LOCAL)
+        // ============================================
+        
+        function parseLocalDate(dateStr) {
+            if (!dateStr) return null;
+            const [y, m, d] = dateStr.split('-').map(Number);
+            return new Date(y, m - 1, d);
+        }
+
+        // ============================================
+        // FESTIVOS COLOMBIA 2024-2036 - CORREGIDOS
+        // ============================================
+        
+        const COLOMBIAN_HOLIDAYS = {
+            // 2024
+            '2024-01-01': 'Año Nuevo',
+            '2024-01-08': 'Día de los Reyes Magos',
+            '2024-03-25': 'Día de San José',
+            '2024-03-28': 'Jueves Santo',
+            '2024-03-29': 'Viernes Santo',
+            '2024-05-01': 'Día del Trabajo',
+            '2024-05-13': 'Ascensión del Señor',
+            '2024-06-03': 'Corpus Christi',
+            '2024-06-10': 'Sagrado Corazón',
+            '2024-06-24': 'San Pedro y San Pablo',
+            '2024-07-01': 'Día de la Independencia',
+            '2024-07-20': 'Grito de Independencia',
+            '2024-08-07': 'Batalla de Boyacá',
+            '2024-08-19': 'Virgen de las Mercedes',
+            '2024-10-14': 'Día de la Raza',
+            '2024-11-04': 'Todos los Santos',
+            '2024-11-11': 'Independencia de Cartagena',
+            '2024-12-08': 'Inmaculada Concepción',
+            '2024-12-25': 'Navidad',
+            
+            // 2025
+            '2025-01-01': 'Año Nuevo',
+            '2025-01-06': 'Día de los Reyes Magos',
+            '2025-03-24': 'Día de San José',
+            '2025-04-17': 'Jueves Santo',
+            '2025-04-18': 'Viernes Santo',
+            '2025-05-01': 'Día del Trabajo',
+            '2025-05-26': 'Ascensión del Señor',
+            '2025-06-16': 'Corpus Christi',
+            '2025-06-23': 'Sagrado Corazón',
+            '2025-06-30': 'San Pedro y San Pablo',
+            '2025-07-20': 'Día de la Independencia',
+            '2025-08-07': 'Batalla de Boyacá',
+            '2025-08-15': 'Virgen de las Mercedes',
+            '2025-10-13': 'Día de la Raza',
+            '2025-11-03': 'Todos los Santos',
+            '2025-11-17': 'Independencia de Cartagena',
+            '2025-12-08': 'Inmaculada Concepción',
+            '2025-12-25': 'Navidad',
+            
+            // 2026
+            '2026-01-01': 'Año Nuevo',
+            '2026-01-12': 'Día de los Reyes Magos',
+            '2026-03-23': 'Día de San José',
+            '2026-04-02': 'Jueves Santo',
+            '2026-04-03': 'Viernes Santo',
+            '2026-05-01': 'Día del Trabajo',
+            '2026-05-18': 'Ascensión del Señor',
+            '2026-06-08': 'Corpus Christi',
+            '2026-06-15': 'Sagrado Corazón',
+            '2026-06-29': 'San Pedro y San Pablo',
+            '2026-07-20': 'Día de la Independencia',
+            '2026-08-07': 'Batalla de Boyacá',
+            '2026-09-21': 'Virgen de las Mercedes',
+            '2026-10-12': 'Día de la Raza',
+            '2026-11-02': 'Todos los Santos',
+            '2026-11-16': 'Independencia de Cartagena',
+            '2026-12-08': 'Inmaculada Concepción',
+            '2026-12-25': 'Navidad',
+            
+            // 2027-2036 (resumido, manteniendo estructura)
+            '2027-01-01': 'Año Nuevo', '2027-01-11': 'Reyes Magos', '2027-03-22': 'San José',
+            '2027-04-01': 'Jueves Santo', '2027-04-02': 'Viernes Santo', '2027-05-01': 'Día del Trabajo',
+            '2027-05-17': 'Ascensión', '2027-06-07': 'Corpus Christi', '2027-06-14': 'Sagrado Corazón',
+            '2027-06-28': 'San Pedro', '2027-07-19': 'Independencia', '2027-08-07': 'Boyacá',
+            '2027-08-16': 'Mercedes', '2027-10-11': 'Día de la Raza', '2027-11-01': 'Todos los Santos',
+            '2027-11-15': 'Cartagena', '2027-12-08': 'Inmaculada', '2027-12-25': 'Navidad',
+            
+            '2028-01-01': 'Año Nuevo', '2028-01-10': 'Reyes Magos', '2028-03-20': 'San José',
+            '2028-03-23': 'Jueves Santo', '2028-03-24': 'Viernes Santo', '2028-05-01': 'Día del Trabajo',
+            '2028-05-22': 'Ascensión', '2028-06-12': 'Corpus Christi', '2028-06-19': 'Sagrado Corazón',
+            '2028-06-26': 'San Pedro', '2028-07-17': 'Independencia', '2028-08-07': 'Boyacá',
+            '2028-09-18': 'Mercedes', '2028-10-09': 'Día de la Raza', '2028-10-30': 'Todos los Santos',
+            '2028-11-13': 'Cartagena', '2028-12-08': 'Inmaculada', '2028-12-25': 'Navidad',
+            
+            '2029-01-01': 'Año Nuevo', '2029-01-08': 'Reyes Magos', '2029-03-19': 'San José',
+            '2029-04-12': 'Jueves Santo', '2029-04-13': 'Viernes Santo', '2029-05-01': 'Día del Trabajo',
+            '2029-05-28': 'Ascensión', '2029-06-18': 'Corpus Christi', '2029-06-25': 'Sagrado Corazón',
+            '2029-07-02': 'San Pedro', '2029-07-16': 'Independencia', '2029-08-07': 'Boyacá',
+            '2029-09-17': 'Mercedes', '2029-10-08': 'Día de la Raza', '2029-11-05': 'Todos los Santos',
+            '2029-11-12': 'Cartagena', '2029-12-08': 'Inmaculada', '2029-12-25': 'Navidad',
+            
+            '2030-01-01': 'Año Nuevo', '2030-01-07': 'Reyes Magos', '2030-03-25': 'San José',
+            '2030-04-04': 'Jueves Santo', '2030-04-05': 'Viernes Santo', '2030-05-01': 'Día del Trabajo',
+            '2030-05-20': 'Ascensión', '2030-06-10': 'Corpus Christi', '2030-06-17': 'Sagrado Corazón',
+            '2030-06-24': 'San Pedro', '2030-07-15': 'Independencia', '2030-08-07': 'Boyacá',
+            '2030-09-16': 'Mercedes', '2030-10-14': 'Día de la Raza', '2030-11-04': 'Todos los Santos',
+            '2030-11-11': 'Cartagena', '2030-12-08': 'Inmaculada', '2030-12-25': 'Navidad',
+            
+            '2031-01-01': 'Año Nuevo', '2031-01-06': 'Reyes Magos', '2031-03-24': 'San José',
+            '2031-03-27': 'Jueves Santo', '2031-03-28': 'Viernes Santo', '2031-05-01': 'Día del Trabajo',
+            '2031-05-19': 'Ascensión', '2031-06-09': 'Corpus Christi', '2031-06-16': 'Sagrado Corazón',
+            '2031-06-30': 'San Pedro', '2031-07-21': 'Independencia', '2031-08-07': 'Boyacá',
+            '2031-09-15': 'Mercedes', '2031-10-13': 'Día de la Raza', '2031-11-03': 'Todos los Santos',
+            '2031-11-17': 'Cartagena', '2031-12-08': 'Inmaculada', '2031-12-25': 'Navidad',
+            
+            '2032-01-01': 'Año Nuevo', '2032-01-12': 'Reyes Magos', '2032-03-22': 'San José',
+            '2032-04-14': 'Jueves Santo', '2032-04-15': 'Viernes Santo', '2032-05-01': 'Día del Trabajo',
+            '2032-05-31': 'Ascensión', '2032-06-21': 'Corpus Christi', '2032-06-28': 'Sagrado Corazón',
+            '2032-06-28': 'San Pedro', '2032-07-19': 'Independencia', '2032-08-07': 'Boyacá',
+            '2032-09-20': 'Mercedes', '2032-10-11': 'Día de la Raza', '2032-11-01': 'Todos los Santos',
+            '2032-11-15': 'Cartagena', '2032-12-08': 'Inmaculada', '2032-12-25': 'Navidad',
+            
+            '2033-01-01': 'Año Nuevo', '2033-01-10': 'Reyes Magos', '2033-03-21': 'San José',
+            '2033-04-06': 'Jueves Santo', '2033-04-07': 'Viernes Santo', '2033-05-01': 'Día del Trabajo',
+            '2033-05-23': 'Ascensión', '2033-06-13': 'Corpus Christi', '2033-06-20': 'Sagrado Corazón',
+            '2033-06-27': 'San Pedro', '2033-07-18': 'Independencia', '2033-08-07': 'Boyacá',
+            '2033-09-19': 'Mercedes', '2033-10-10': 'Día de la Raza', '2033-10-31': 'Todos los Santos',
+            '2033-11-14': 'Cartagena', '2033-12-08': 'Inmaculada', '2033-12-25': 'Navidad',
+            
+            '2034-01-01': 'Año Nuevo', '2034-01-09': 'Reyes Magos', '2034-03-20': 'San José',
+            '2034-03-23': 'Jueves Santo', '2034-03-24': 'Viernes Santo', '2034-05-01': 'Día del Trabajo',
+            '2034-05-15': 'Ascensión', '2034-06-05': 'Corpus Christi', '2034-06-12': 'Sagrado Corazón',
+            '2034-06-26': 'San Pedro', '2034-07-17': 'Independencia', '2034-08-07': 'Boyacá',
+            '2034-09-18': 'Mercedes', '2034-10-09': 'Día de la Raza', '2034-11-06': 'Todos los Santos',
+            '2034-11-13': 'Cartagena', '2034-12-08': 'Inmaculada', '2034-12-25': 'Navidad',
+            
+            '2035-01-01': 'Año Nuevo', '2035-01-08': 'Reyes Magos', '2035-03-19': 'San José',
+            '2035-04-12': 'Jueves Santo', '2035-04-13': 'Viernes Santo', '2035-05-01': 'Día del Trabajo',
+            '2035-05-28': 'Ascensión', '2035-06-18': 'Corpus Christi', '2035-06-25': 'Sagrado Corazón',
+            '2035-07-02': 'San Pedro', '2035-07-16': 'Independencia', '2035-08-07': 'Boyacá',
+            '2035-09-17': 'Mercedes', '2035-10-08': 'Día de la Raza', '2035-11-05': 'Todos los Santos',
+            '2035-11-12': 'Cartagena', '2035-12-08': 'Inmaculada', '2035-12-25': 'Navidad',
+            
+            '2036-01-01': 'Año Nuevo', '2036-01-07': 'Reyes Magos', '2036-03-24': 'San José',
+            '2036-04-03': 'Jueves Santo', '2036-04-04': 'Viernes Santo', '2036-05-01': 'Día del Trabajo',
+            '2036-05-19': 'Ascensión', '2036-06-09': 'Corpus Christi', '2036-06-16': 'Sagrado Corazón',
+            '2036-06-30': 'San Pedro', '2036-07-21': 'Independencia', '2036-08-07': 'Boyacá',
+            '2036-09-15': 'Mercedes', '2036-10-13': 'Día de la Raza', '2036-11-03': 'Todos los Santos',
+            '2036-11-17': 'Cartagena', '2036-12-08': 'Inmaculada', '2036-12-25': 'Navidad'
+        };
+
+        // ============================================
+        // FUNCIONES DE CÁLCULO DE DÍAS HÁBILES - CORREGIDAS (HORA LOCAL)
+        // ============================================
+        
+        function isWeekend(date) {
+            const day = date.getDay();
+            return day === 0 || day === 6;
+        }
+
+        function isHoliday(date) {
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            const dateString = `${year}-${month}-${day}`;
+            return COLOMBIAN_HOLIDAYS[dateString] !== undefined;
+        }
+
+        function isBusinessDay(date) {
+            return !isWeekend(date) && !isHoliday(date);
+        }
+
+        function getBusinessDaysBetween(startDateStr, endDateStr) {
+            if (!startDateStr || !endDateStr) return '-';
+            
+            const start = parseLocalDate(startDateStr);
+            const end = parseLocalDate(endDateStr);
+            
+            if (start > end) return '-';
+            
+            let businessDays = 0;
+            let current = new Date(start);
+            
+            while (current <= end) {
+                if (isBusinessDay(current)) businessDays++;
+                current.setDate(current.getDate() + 1);
+            }
+            
+            return businessDays;
+        }
+
+        function calculateHours(startDateStr, endDateStr) {
+            if (!startDateStr || !endDateStr) return '-';
+            const start = parseLocalDate(startDateStr);
+            const end = parseLocalDate(endDateStr);
+            const diffTime = Math.abs(end - start);
+            const diffHours = Math.ceil(diffTime / (1000 * 60 * 60));
+            return diffHours;
+        }
+
+        // ============================================
+        // VALIDACIÓN DE FECHAS (HORA LOCAL)
+        // ============================================
+        
+        function validateDates(fechaRecepcion, fechaRespuesta, errorRecepcionId, errorRespuestaId) {
+            const today = parseLocalDate(new Date().toISOString().split('T')[0]);
+            const recepcion = parseLocalDate(fechaRecepcion);
+            
+            let isValid = true;
+            
+            if (recepcion > today) {
+                document.getElementById(errorRecepcionId).style.display = 'block';
+                isValid = false;
+            } else {
+                document.getElementById(errorRecepcionId).style.display = 'none';
+            }
+            
+            if (fechaRespuesta) {
+                const respuesta = parseLocalDate(fechaRespuesta);
+                if (respuesta > today || respuesta < recepcion) {
+                    document.getElementById(errorRespuestaId).style.display = 'block';
+                    isValid = false;
+                } else {
+                    document.getElementById(errorRespuestaId).style.display = 'none';
+                }
+            } else {
+                document.getElementById(errorRespuestaId).style.display = 'none';
+            }
+            
+            return isValid;
+        }
+
+        // ============================================
+        // DETECCIÓN DE CASOS ATÍPICOS
+        // ============================================
+        
+        function isAtypicalDate(dateStr) {
+            if (!dateStr) return false;
+            const date = parseLocalDate(dateStr);
+            const year = date.getFullYear();
+            const currentYear = new Date().getFullYear();
+            if (year < 2020) return true;
+            if (year > currentYear + 1) return true;
+            if (year >= 2000 && year <= 2019 && currentYear >= 2024) return true;
+            return false;
+        }
+
+        function getAtypicalCases(recordsArray = records) {
+            const atypical = [];
+            
+            recordsArray.forEach((record, index) => {
+                const errors = [];
+                
+                if (isAtypicalDate(record.fechaRecepcion)) {
+                    errors.push(`Fecha recepción atípica: ${record.fechaRecepcion}`);
+                }
+                
+                if (record.fechaRespuesta && isAtypicalDate(record.fechaRespuesta)) {
+                    errors.push(`Fecha respuesta atípica: ${record.fechaRespuesta}`);
+                }
+                
+                const businessDays = getBusinessDaysBetween(record.fechaRecepcion, record.fechaRespuesta);
+                if (businessDays !== '-' && businessDays > 30) {
+                    errors.push(`Tiempo de respuesta excesivo: ${businessDays} días hábiles`);
+                }
+                
+                if (errors.length > 0) {
+                    atypical.push({
+                        id: record.id || (recordsArray.length - index),
+                        solicitud: record.solicitud,
+                        errors: errors
+                    });
+                }
+            });
+            
+            return atypical;
+        }
+
+        // ============================================
+        // FUNCIÓN PARA MOSTRAR/OCULTAR PANEL DE ACCIONES ADICIONALES
+        // ============================================
+        
+        function toggleActions() {
+            const panel = document.getElementById('actionPanel');
+            panel.classList.toggle('hidden-actions');
+            const btn = document.querySelector('.admin-toggle');
+            if (panel.classList.contains('hidden-actions')) {
+                btn.innerHTML = '⚙️ Administrar';
+                btn.title = 'Mostrar panel de administración';
+            } else {
+                btn.innerHTML = '🔒 Ocultar';
+                btn.title = 'Ocultar panel de administración';
+            }
+        }
+
+        // ============================================
+        // INICIAR APLICACIÓN
+        // ============================================
+        
+        window.onload = function() {
+            console.log('✅ Aplicación iniciada - Sistema de Indicadores Jurídicos v2.5 (con fechas locales)');
+            console.log('📦 Bin ID:', CONFIG.BIN_ID);
+            
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('fechaRecepcion').setAttribute('max', today);
+            document.getElementById('fechaRespuesta').setAttribute('max', today);
+            document.getElementById('editFechaRecepcion').setAttribute('max', today);
+            document.getElementById('editFechaRespuesta').setAttribute('max', today);
+            
+            loadFromLocalStorage();
+            updateTable();
+            
+            setTimeout(syncData, 1000);
+        };
+
+        // ============================================
+        // FUNCIONES DE CONEXIÓN CON JSONBIN.IO
+        // ============================================
+        
+        async function syncData() {
+            showLoading(true);
+            document.getElementById('connectionStatus').className = 'offline';
+            document.getElementById('connectionStatus').textContent = '↻ Conectando...';
+            document.getElementById('multiuserStatus').className = 'multiuser-badge badge-offline';
+            document.getElementById('retrySection').style.display = 'none';
+            document.getElementById('errorDetails').style.display = 'none';
+            
+            try {
+                console.log('📡 Intentando conectar con JSONBin.io...');
+                
+                const serverData = await fetchFromJSONBin();
+                
+                console.log('✅ Datos recibidos del servidor:', serverData);
+                
+                if (serverData && serverData.records) {
+                    const localData = JSON.parse(localStorage.getItem('juridicos_records') || '{"records":[],"lastUpdated":"2000-01-01"}');
+                    const serverTime = new Date(serverData.lastUpdated || '2000-01-01');
+                    const localTime = new Date(localData.lastUpdated || '2000-01-01');
+                    
+                    console.log('🕒 Comparando timestamps - Servidor:', serverTime, 'Local:', localTime);
+                    
+                    if (serverTime > localTime) {
+                        console.log('📥 Datos del servidor más recientes. Actualizando...');
+                        records = serverData.records;
+                        saveToLocalStorage();
+                        showNotification('📥 Datos actualizados desde el servidor', 'info');
+                    } else if (localTime > serverTime) {
+                        console.log('📤 Datos locales más recientes. Subiendo al servidor...');
+                        await saveToJSONBin();
+                    } else {
+                        console.log('✅ Los datos están sincronizados');
+                    }
+                    
+                    isOnline = true;
+                    lastSyncTime = new Date();
+                    document.getElementById('connectionStatus').className = 'online';
+                    document.getElementById('connectionStatus').textContent = '✓ Conectado';
+                    document.getElementById('multiuserStatus').className = 'multiuser-badge badge-online';
+                    document.getElementById('lastSync').textContent = new Date().toLocaleString('es-ES');
+                    showNotification('✅ Conexión establecida con JSONBin.io', 'success');
+                } else {
+                    throw new Error('Estructura de datos incorrecta del servidor');
+                }
+            } catch (error) {
+                console.error('❌ Error al sincronizar con servidor:', error);
+                isOnline = false;
+                document.getElementById('connectionStatus').className = 'offline';
+                document.getElementById('connectionStatus').textContent = '✗ Desconectado';
+                document.getElementById('multiuserStatus').className = 'multiuser-badge badge-offline';
+                document.getElementById('retrySection').style.display = 'block';
+                
+                const errorDetails = document.getElementById('errorDetails');
+                errorDetails.style.display = 'block';
+                errorDetails.innerHTML = `<strong>Error:</strong> ${error.message || error}<br><small>Verifica tu conexión a internet</small>`;
+                
+                showNotification('❌ Error de conexión. Trabajando en modo local.', 'error');
+            } finally {
+                updateTable();
+                showLoading(false);
+            }
+        }
+
+        async function fetchFromJSONBin() {
+            const response = await fetch(`${CONFIG.API_URL}/b/${CONFIG.BIN_ID}/latest`, {
+                method: 'GET',
+                headers: { 'X-Master-Key': CONFIG.MASTER_KEY }
+            });
+            
+            if (!response.ok) {
+                const errorText = await response.text();
+                console.error('❌ Respuesta del servidor:', errorText);
+                throw new Error(`Error ${response.status}: ${errorText}`);
+            }
+            
+            const result = await response.json();
+            return result.record;
+        }
+
+        async function saveToJSONBin() {
+            const dataToSave = {
+                records: records,
+                lastUpdated: new Date().toISOString()
+            };
+            
+            try {
+                const response = await fetch(`${CONFIG.API_URL}/b/${CONFIG.BIN_ID}`, {
+                    method: 'PUT',
+                    headers: {
+                        'X-Master-Key': CONFIG.MASTER_KEY,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(dataToSave)
+                });
+                
+                if (!response.ok) {
+                    const errorText = await response.text();
+                    console.error('❌ Error al guardar:', errorText);
+                    throw new Error(`Error ${response.status}: ${errorText}`);
+                }
+                
+                const result = await response.json();
+                console.log('💾 Datos guardados en servidor:', result);
+                
+                saveToLocalStorage();
+                lastSyncTime = new Date();
+                lastLocalUpdateTime = new Date();
+                document.getElementById('lastLocalUpdate').textContent = new Date().toLocaleString('es-ES');
+                showNotification('✅ Datos guardados en el servidor', 'success');
+                return true;
+            } catch (error) {
+                console.error('❌ Error al guardar en servidor:', error);
+                saveToLocalStorage();
+                lastLocalUpdateTime = new Date();
+                document.getElementById('lastLocalUpdate').textContent = new Date().toLocaleString('es-ES');
+                showNotification('⚠️ Guardado localmente. Reintenta sincronizar más tarde.', 'warning');
+                return false;
+            }
+        }
+
+        // ============================================
+        // FUNCIONES DE ALMACENAMIENTO LOCAL
+        // ============================================
+        
+        function saveToLocalStorage() {
+            const data = {
+                records: records,
+                lastUpdated: new Date().toISOString()
+            };
+            localStorage.setItem('juridicos_records', JSON.stringify(data));
+            lastLocalUpdateTime = new Date();
+            document.getElementById('lastLocalUpdate').textContent = lastLocalUpdateTime.toLocaleString('es-ES');
+            console.log('💾 Datos guardados en localStorage');
+        }
+
+        function loadFromLocalStorage() {
+            try {
+                const saved = localStorage.getItem('juridicos_records');
+                if (saved) {
+                    const data = JSON.parse(saved);
+                    records = data.records || [];
+                    lastLocalUpdateTime = new Date(data.lastUpdated || new Date());
+                    document.getElementById('lastLocalUpdate').textContent = lastLocalUpdateTime.toLocaleString('es-ES');
+                    console.log('✅ Datos cargados desde localStorage:', records.length, 'registros');
+                }
+            } catch (e) {
+                console.error('Error cargando datos locales:', e);
+                records = [];
+            }
+        }
+
+        // ============================================
+        // FUNCIONES DE LA TABLA
+        // ============================================
+        
+        function updateTable() {
+            const tbody = document.getElementById('tableBody');
+            tbody.innerHTML = '';
+            
+            if (records.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="11" style="text-align: center; padding: 40px; color: #999; font-size: 16px;">
+                            📭 No hay registros. Haz clic en "➕ Nuevo Registro" para agregar uno.
+                        </td>
+                    </tr>
+                `;
+                document.getElementById('count').textContent = '0';
+                return;
+            }
+            
+            const pageSize = document.getElementById('pageSize').value;
+            let recordsToShow = [...records].reverse();
+            
+            if (pageSize !== 'all') {
+                recordsToShow = recordsToShow.slice(0, parseInt(pageSize));
+            }
+            
+            recordsToShow.forEach((record, index) => {
+                const businessDays = getBusinessDaysBetween(record.fechaRecepcion, record.fechaRespuesta);
+                
+                let rowClass = '';
+                if (isAtypicalDate(record.fechaRecepcion) || (record.fechaRespuesta && isAtypicalDate(record.fechaRespuesta))) {
+                    rowClass = 'style="background: #fff3e0;"';
+                }
+                
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${record.id || (records.length - index)}</td>
+                    <td>${record.fechaRecepcion || '-'}</td>
+                    <td>${record.solicitud || '-'}</td>
+                    <td>${record.clase || '-'}</td>
+                    <td>${record.recepcion || '-'}</td>
+                    <td>${record.fechaRespuesta || 'Pendiente'}</td>
+                    <td>${calculateHours(record.fechaRecepcion, record.fechaRespuesta)}</td>
+                    <td><strong style="color: #4caf50;">${businessDays}</strong></td>
+                    <td>${record.sociedad || '-'}</td>
+                    <td>${record.responsable || '-'}</td>
+                    <td style="display: flex; gap: 5px; justify-content: center;">
+                        <button class="btn" style="padding: 6px 10px; font-size: 12px; min-width: auto;" onclick="editRecord(${index})" title="Editar">✏️</button>
+                        <button class="btn btn-danger" style="padding: 6px 10px; font-size: 12px; min-width: auto;" onclick="deleteRecord(${index})" title="Eliminar">🗑️</button>
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+            
+            document.getElementById('count').textContent = records.length;
+        }
+
+        // ============================================
+        // FUNCIONES CRUD
+        // ============================================
+        
+        document.getElementById('addForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const fechaRecepcion = document.getElementById('fechaRecepcion').value;
+            const fechaRespuesta = document.getElementById('fechaRespuesta').value;
+            
+            if (!validateDates(fechaRecepcion, fechaRespuesta, 'errorRecepcion', 'errorRespuesta')) {
+                showNotification('❌ Corrige las fechas antes de guardar', 'error');
+                return;
+            }
+            
+            let sociedad = document.getElementById('sociedad').value;
+            if (sociedad === 'OTRO') {
+                sociedad = document.getElementById('sociedadOtro').value.trim() || 'OTRO';
+            }
+            
+            const newRecord = {
+                id: Date.now(),
+                fechaRecepcion: fechaRecepcion,
+                solicitud: document.getElementById('solicitud').value,
+                clase: document.getElementById('clase').value,
+                recepcion: document.getElementById('recepcion').value,
+                fechaRespuesta: fechaRespuesta || null,
+                sociedad: sociedad,
+                responsable: document.getElementById('responsable').value,
+                createdAt: new Date().toISOString()
+            };
+            
+            records.unshift(newRecord);
+            saveToJSONBin().then(() => {
+                updateTable();
+                closeModal('addModal');
+                document.getElementById('addForm').reset();
+                document.getElementById('clase').value = 'JURÍDICO';
+                document.getElementById('recepcion').value = 'CORREO';
+                document.getElementById('sociedad').value = 'ETTC';
+                document.getElementById('sociedadOtro').style.display = 'none';
+                showNotification('✅ Registro agregado correctamente', 'success');
+            });
+        });
+
+        function editRecord(index) {
+            const record = records[records.length - 1 - index];
+            document.getElementById('editId').value = index;
+            document.getElementById('editFechaRecepcion').value = record.fechaRecepcion || '';
+            document.getElementById('editSolicitud').value = record.solicitud || '';
+            document.getElementById('editClase').value = record.clase || 'JURÍDICO';
+            document.getElementById('editRecepcion').value = record.recepcion || 'CORREO';
+            document.getElementById('editFechaRespuesta').value = record.fechaRespuesta || '';
+            
+            if (['ETTC', 'ENA', 'INPEL', 'OPTIMIZACIÓN'].includes(record.sociedad)) {
+                document.getElementById('editSociedad').value = record.sociedad;
+                document.getElementById('editSociedadOtro').style.display = 'none';
+            } else {
+                document.getElementById('editSociedad').value = 'OTRO';
+                document.getElementById('editSociedadOtro').value = record.sociedad;
+                document.getElementById('editSociedadOtro').style.display = 'block';
+            }
+            
+            document.getElementById('editResponsable').value = record.responsable || '';
+            
+            validateDates(
+                record.fechaRecepcion || '',
+                record.fechaRespuesta || '',
+                'errorEditRecepcion',
+                'errorEditRespuesta'
+            );
+            
+            document.getElementById('editModal').style.display = 'block';
+        }
+
+        document.getElementById('editForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const fechaRecepcion = document.getElementById('editFechaRecepcion').value;
+            const fechaRespuesta = document.getElementById('editFechaRespuesta').value;
+            
+            if (!validateDates(fechaRecepcion, fechaRespuesta, 'errorEditRecepcion', 'errorEditRespuesta')) {
+                showNotification('❌ Corrige las fechas antes de guardar', 'error');
+                return;
+            }
+            
+            let sociedad = document.getElementById('editSociedad').value;
+            if (sociedad === 'OTRO') {
+                sociedad = document.getElementById('editSociedadOtro').value.trim() || 'OTRO';
+            }
+            
+            const index = document.getElementById('editId').value;
+            const recordIndex = records.length - 1 - parseInt(index);
+            
+            records[recordIndex] = {
+                ...records[recordIndex],
+                fechaRecepcion: fechaRecepcion,
+                solicitud: document.getElementById('editSolicitud').value,
+                clase: document.getElementById('editClase').value,
+                recepcion: document.getElementById('editRecepcion').value,
+                fechaRespuesta: fechaRespuesta || null,
+                sociedad: sociedad,
+                responsable: document.getElementById('editResponsable').value,
+                updatedAt: new Date().toISOString()
+            };
+            
+            saveToJSONBin().then(() => {
+                updateTable();
+                closeModal('editModal');
+                showNotification('✅ Registro actualizado correctamente', 'success');
+            });
+        });
+
+        function deleteRecord(index) {
+            if (confirm('¿Estás seguro de eliminar este registro?')) {
+                const recordIndex = records.length - 1 - index;
+                records.splice(recordIndex, 1);
+                
+                saveToJSONBin().then(() => {
+                    updateTable();
+                    showNotification('🗑️ Registro eliminado correctamente', 'success');
+                });
+            }
+        }
+
+        // ============================================
+        // TOGGLE PARA CAMPOS DE SOCIEDAD
+        // ============================================
+        
+        function toggleSociedadInput() {
+            const select = document.getElementById('sociedad');
+            const input = document.getElementById('sociedadOtro');
+            if (select.value === 'OTRO') {
+                input.style.display = 'block';
+                input.required = true;
+            } else {
+                input.style.display = 'none';
+                input.required = false;
+            }
+        }
+
+        function toggleEditSociedadInput() {
+            const select = document.getElementById('editSociedad');
+            const input = document.getElementById('editSociedadOtro');
+            if (select.value === 'OTRO') {
+                input.style.display = 'block';
+                input.required = true;
+            } else {
+                input.style.display = 'none';
+                input.required = false;
+            }
+        }
+
+        // ============================================
+        // FUNCIONES DE UTILIDAD Y BACKUP
+        // ============================================
+        
+        function showAddModal() {
+            document.getElementById('addModal').style.display = 'block';
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('fechaRecepcion').value = today;
+            document.getElementById('fechaRespuesta').value = '';
+            document.getElementById('errorRecepcion').style.display = 'none';
+            document.getElementById('errorRespuesta').style.display = 'none';
+            document.getElementById('clase').value = 'JURÍDICO';
+            document.getElementById('recepcion').value = 'CORREO';
+            document.getElementById('sociedad').value = 'ETTC';
+            document.getElementById('sociedadOtro').style.display = 'none';
+        }
+
+        function showBackupModal() {
+            document.getElementById('backupModal').style.display = 'block';
+            document.getElementById('backupStatus').style.display = 'none';
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).style.display = 'none';
+        }
+
+        function showLoading(show) {
+            document.getElementById('loading').style.display = show ? 'block' : 'none';
+        }
+
+        function showNotification(message, type) {
+            const notification = document.createElement('div');
+            notification.className = `notification ${type}`;
+            notification.textContent = message;
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.remove();
+            }, 3000);
+        }
+
+        // ============================================
+        // FUNCIONES DE DESCARGA - EXCEL REAL
+        // ============================================
+        
+        function downloadJSON() {
+            const data = JSON.parse(localStorage.getItem('juridicos_records') || '{"records":[],"lastUpdated":"' + new Date().toISOString() + '"}');
+            const dataStr = JSON.stringify(data, null, 2);
+            const dataUri = 'application/json;charset=utf-8,'+ encodeURIComponent(dataStr);
+            const exportFileDefaultName = `backup_indicadores_juridicos_${new Date().toISOString().split('T')[0]}.json`;
+            const linkElement = document.createElement('a');
+            linkElement.setAttribute('href', dataUri);
+            linkElement.setAttribute('download', exportFileDefaultName);
+            linkElement.click();
+            showNotification('💾 Backup JSON descargado correctamente', 'success');
+        }
+
+        function downloadExcel() {
+            const ws_data = [
+                ['ID', 'Fecha Recepción', 'Solicitud', 'Clase', 'Recepción', 'Fecha Respuesta', 'Horas Atención', 'Días Hábiles', 'Sociedad', 'Responsable']
+            ];
+            
+            records.forEach(record => {
+                const businessDays = getBusinessDaysBetween(record.fechaRecepcion, record.fechaRespuesta);
+                ws_data.push([
+                    record.id || '',
+                    record.fechaRecepcion || '',
+                    record.solicitud || '',
+                    record.clase || '',
+                    record.recepcion || '',
+                    record.fechaRespuesta || '',
+                    calculateHours(record.fechaRecepcion, record.fechaRespuesta),
+                    businessDays,
+                    record.sociedad || '',
+                    record.responsable || ''
+                ]);
+            });
+            
+            const ws = XLSX.utils.aoa_to_sheet(ws_data);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "Registros");
+            const fileName = `indicadores_juridicos_${new Date().toISOString().split('T')[0]}.xlsx`;
+            XLSX.writeFile(wb, fileName);
+            showNotification('📊 Archivo Excel descargado correctamente', 'success');
+        }
+
+        // ============================================
+        // FUNCIONES DE CARGA DE ARCHIVOS
+        // ============================================
+        
+        function loadJSONFile() {
+            const fileInput = document.getElementById('jsonFileInput');
+            const file = fileInput.files[0];
+            const statusDiv = document.getElementById('backupStatus');
+            
+            if (!file) {
+                statusDiv.style.display = 'block';
+                statusDiv.style.background = '#ffebee';
+                statusDiv.style.color = '#c62828';
+                statusDiv.textContent = '❌ Selecciona un archivo JSON primero';
+                return;
+            }
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    if (data.records && Array.isArray(data.records)) {
+                        records = data.records;
+                        saveToJSONBin().then(() => {
+                            updateTable();
+                            fileInput.value = '';
+                            statusDiv.style.display = 'block';
+                            statusDiv.style.background = '#e8f5e9';
+                            statusDiv.style.color = '#2e7d32';
+                            statusDiv.textContent = '✅ JSON cargado exitosamente';
+                            showNotification('✅ Datos JSON cargados correctamente', 'success');
+                            setTimeout(() => statusDiv.style.display = 'none', 3000);
+                        });
+                    } else {
+                        throw new Error('Formato de archivo incorrecto');
+                    }
+                } catch (error) {
+                    console.error('Error cargando JSON:', error);
+                    statusDiv.style.display = 'block';
+                    statusDiv.style.background = '#ffebee';
+                    statusDiv.style.color = '#c62828';
+                    statusDiv.textContent = '❌ Error al cargar el archivo JSON: ' + error.message;
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function loadExcelFile() {
+            const fileInput = document.getElementById('excelFileInput');
+            const file = fileInput.files[0];
+            const statusDiv = document.getElementById('backupStatus');
+            
+            if (!file) {
+                statusDiv.style.display = 'block';
+                statusDiv.style.background = '#ffebee';
+                statusDiv.style.color = '#c62828';
+                statusDiv.textContent = '❌ Selecciona un archivo Excel primero';
+                return;
+            }
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, {type: 'array'});
+                    const firstSheetName = workbook.SheetNames[0];
+                    const worksheet = workbook.Sheets[firstSheetName];
+                    const jsonData = XLSX.utils.sheet_to_json(worksheet, {header: 1});
+                    
+                    if (jsonData.length > 1) {
+                        const newRecords = jsonData.slice(1).map(row => ({
+                            id: Date.now() + Math.random(),
+                            fechaRecepcion: row[1] || '',
+                            solicitud: row[2] || '',
+                            clase: row[3] || 'JURÍDICO',
+                            recepcion: row[4] || 'CORREO',
+                            fechaRespuesta: row[5] || null,
+                            sociedad: row[8] || 'ETTC',
+                            responsable: row[9] || '',
+                            createdAt: new Date().toISOString()
+                        }));
+                        
+                        records = [...newRecords, ...records];
+                        saveToJSONBin().then(() => {
+                            updateTable();
+                            fileInput.value = '';
+                            statusDiv.style.display = 'block';
+                            statusDiv.style.background = '#e8f5e9';
+                            statusDiv.style.color = '#2e7d32';
+                            statusDiv.textContent = `✅ Excel cargado exitosamente (${newRecords.length} registros)`;
+                            showNotification(`✅ ${newRecords.length} registros cargados correctamente`, 'success');
+                            setTimeout(() => statusDiv.style.display = 'none', 3000);
+                        });
+                    } else {
+                        throw new Error('Archivo Excel vacío o sin datos');
+                    }
+                } catch (error) {
+                    console.error('Error cargando Excel:', error);
+                    statusDiv.style.display = 'block';
+                    statusDiv.style.background = '#ffebee';
+                    statusDiv.style.color = '#c62828';
+                    statusDiv.textContent = '❌ Error al cargar el archivo Excel: ' + error.message;
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        // ============================================
+        // FUNCIONES DE LIMPIEZA Y SALIDA
+        // ============================================
+        
+        function clearData() {
+            if (confirm('⚠️ ¿Estás seguro de eliminar TODOS los registros?')) {
+                if (confirm('⚠️⚠️ ÚLTIMA ADVERTENCIA: Esta acción eliminará permanentemente todos los datos. ¿Continuar?')) {
+                    records = [];
+                    saveToJSONBin().then(() => {
+                        updateTable();
+                        showNotification('🗑️ Todos los registros han sido eliminados', 'success');
+                    });
+                }
+            }
+        }
+
+        function confirmExit() {
+            document.getElementById('exitModal').style.display = 'block';
+        }
+
+        function syncAndExit() {
+            saveToJSONBin().then(() => {
+                showNotification('✅ Datos sincronizados. Puedes cerrar la ventana.', 'success');
+                setTimeout(() => window.close(), 1500);
+            });
+        }
+
+        function downloadAndExit() {
+            downloadJSON();
+            setTimeout(() => window.close(), 1000);
+        }
+
+        function forceExit() {
+            if (confirm('⚠️ ¡ADVERTENCIA! Estás saliendo sin sincronizar. Los cambios locales se perderán. ¿Continuar?')) {
+                window.close();
+            }
+        }
+
+        // ============================================
+        // DASHBOARD DE ESTADÍSTICAS COMPLETO + FILTRO POR MES
+        // ============================================
+        
+        function renderStats(data) {
+            const total = data.length;
+            const pending = data.filter(r => !r.fechaRespuesta).length;
+            const responded = data.filter(r => r.fechaRespuesta);
+            const avgDays = responded.length > 0 
+                ? (responded.reduce((sum, r) => sum + getBusinessDaysBetween(r.fechaRecepcion, r.fechaRespuesta), 0) / responded.length).toFixed(1)
+                : 0;
+            const responseRate = total > 0 ? ((responded.length / total) * 100).toFixed(1) : 0;
+            
+            document.getElementById('statTotal').textContent = total;
+            document.getElementById('statAvgDays').textContent = avgDays;
+            document.getElementById('statPending').textContent = pending;
+            document.getElementById('statResponseRate').textContent = responseRate + '%';
+            
+            document.getElementById('kpiAvgDays').textContent = avgDays + ' días';
+            const kpiStatus = document.getElementById('kpiStatus');
+            if (avgDays <= 5) {
+                kpiStatus.textContent = '✅ Excelente';
+                kpiStatus.style.color = '#4caf50';
+            } else if (avgDays <= 10) {
+                kpiStatus.textContent = '⚠️ Aceptable';
+                kpiStatus.style.color = '#ff9800';
+            } else {
+                kpiStatus.textContent = '❌ Requiere mejora';
+                kpiStatus.style.color = '#f5576c';
+            }
+            
+            const compliance = responded.length > 0 
+                ? ((responded.filter(r => getBusinessDaysBetween(r.fechaRecepcion, r.fechaRespuesta) <= 5).length / responded.length) * 100).toFixed(1)
+                : 0;
+            document.getElementById('kpiCompliance').textContent = compliance + '%';
+            const complianceStatus = document.getElementById('kpiComplianceStatus');
+            if (compliance >= 80) {
+                complianceStatus.textContent = '✅ Cumple meta';
+                complianceStatus.style.color = '#4caf50';
+            } else if (compliance >= 60) {
+                complianceStatus.textContent = '⚠️ Por debajo de meta';
+                complianceStatus.style.color = '#ff9800';
+            } else {
+                complianceStatus.textContent = '❌ No cumple meta';
+                complianceStatus.style.color = '#f5576c';
+            }
+            
+            const criticalCases = responded.filter(r => getBusinessDaysBetween(r.fechaRecepcion, r.fechaRespuesta) > 10).length;
+            document.getElementById('kpiCritical').textContent = criticalCases;
+            
+            // Estadísticas por responsable
+            const statsByResponsible = {};
+            data.forEach(r => {
+                if (r.responsable) {
+                    if (!statsByResponsible[r.responsable]) {
+                        statsByResponsible[r.responsable] = { total: 0, pending: 0, avgDays: 0, responded: [] };
+                    }
+                    statsByResponsible[r.responsable].total++;
+                    if (!r.fechaRespuesta) {
+                        statsByResponsible[r.responsable].pending++;
+                    } else {
+                        statsByResponsible[r.responsable].responded.push(r);
+                    }
+                }
+            });
+            
+            Object.keys(statsByResponsible).forEach(res => {
+                const respondedList = statsByResponsible[res].responded;
+                if (respondedList.length > 0) {
+                    const avg = respondedList.reduce((sum, r) => sum + getBusinessDaysBetween(r.fechaRecepcion, r.fechaRespuesta), 0) / respondedList.length;
+                    statsByResponsible[res].avgDays = avg.toFixed(1);
+                }
+            });
+            
+            let html = '<table style="width:100%; border-collapse: collapse; margin-top: 10px;"><thead><tr><th style="border:1px solid #ddd; padding:12px; background:#667eea; color:white;">Responsable</th><th style="border:1px solid #ddd; padding:12px; background:#667eea; color:white;">Total</th><th style="border:1px solid #ddd; padding:12px; background:#667eea; color:white;">Pendientes</th><th style="border:1px solid #ddd; padding:12px; background:#667eea; color:white;">Promedio Días Hábiles</th><th style="border:1px solid #ddd; padding:12px; background:#667eea; color:white;">Tasa Respuesta</th></tr></thead><tbody>';
+            Object.keys(statsByResponsible).forEach(res => {
+                const stats = statsByResponsible[res];
+                const rate = stats.total > 0 ? (((stats.total - stats.pending) / stats.total) * 100).toFixed(1) : 0;
+                html += `<tr>
+                    <td style="border:1px solid #ddd; padding:10px; font-weight:bold;">${res}</td>
+                    <td style="border:1px solid #ddd; padding:10px;">${stats.total}</td>
+                    <td style="border:1px solid #ddd; padding:10px; color:#f5576c; font-weight:bold;">${stats.pending}</td>
+                    <td style="border:1px solid #ddd; padding:10px; color:#4caf50; font-weight:bold;">${stats.avgDays || '-'}</td>
+                    <td style="border:1px solid #ddd; padding:10px; color:${rate >= 90 ? '#4caf50' : rate >= 70 ? '#ff9800' : '#f5576c'}; font-weight:bold;">${rate}%</td>
+                </tr>`;
+            });
+            html += '</tbody></table>';
+            document.getElementById('statsByResponsible').innerHTML = html;
+            
+            // Casos atípicos (filtrados)
+            const atypicalCases = getAtypicalCases(data);
+            const atypicalDiv = document.getElementById('atypicalCases');
+            if (atypicalCases.length > 0) {
+                let atypicalHtml = `<p style="color: #d32f2f; font-weight: bold; margin-bottom: 10px;">Se han detectado ${atypicalCases.length} caso(s) atípico(s):</p>`;
+                atypicalCases.forEach(caseItem => {
+                    atypicalHtml += `
+                        <div class="atypical-item">
+                            <strong>ID ${caseItem.id}:</strong> ${caseItem.solicitud.substring(0, 50)}${caseItem.solicitud.length > 50 ? '...' : ''}
+                            <div style="margin-top: 5px;">
+                                ${caseItem.errors.map(err => `<span class="atypical-badge">${err}</span>`).join(' ')}
+                            </div>
+                        </div>
+                    `;
+                });
+                atypicalDiv.innerHTML = atypicalHtml;
+            } else {
+                atypicalDiv.innerHTML = '<p style="color: #4caf50; font-weight: bold;">✅ No se han detectado casos atípicos</p>';
+            }
+            
+            // Estadísticas por Clase
+            const statsByClass = {};
+            data.forEach(r => {
+                if (r.clase) {
+                    if (!statsByClass[r.clase]) {
+                        statsByClass[r.clase] = { total: 0, pending: 0, avgDays: 0, responded: [] };
+                    }
+                    statsByClass[r.clase].total++;
+                    if (!r.fechaRespuesta) {
+                        statsByClass[r.clase].pending++;
+                    } else {
+                        statsByClass[r.clase].responded.push(r);
+                    }
+                }
+            });
+            
+            Object.keys(statsByClass).forEach(cls => {
+                const respondedList = statsByClass[cls].responded;
+                if (respondedList.length > 0) {
+                    const avg = respondedList.reduce((sum, r) => sum + getBusinessDaysBetween(r.fechaRecepcion, r.fechaRespuesta), 0) / respondedList.length;
+                    statsByClass[cls].avgDays = avg.toFixed(1);
+                }
+            });
+            
+            let classHtml = '<table style="width:100%; border-collapse: collapse; margin-top: 10px;"><thead><tr><th style="border:1px solid #ddd; padding:12px; background:#667eea; color:white;">Clase</th><th style="border:1px solid #ddd; padding:12px; background:#667eea; color:white;">Total</th><th style="border:1px solid #ddd; padding:12px; background:#667eea; color:white;">Pendientes</th><th style="border:1px solid #ddd; padding:12px; background:#667eea; color:white;">Promedio Días</th></tr></thead><tbody>';
+            Object.keys(statsByClass).forEach(cls => {
+                const stats = statsByClass[cls];
+                classHtml += `<tr>
+                    <td style="border:1px solid #ddd; padding:10px; font-weight:bold;">${cls}</td>
+                    <td style="border:1px solid #ddd; padding:10px;">${stats.total}</td>
+                    <td style="border:1px solid #ddd; padding:10px; color:#f5576c;">${stats.pending}</td>
+                    <td style="border:1px solid #ddd; padding:10px; color:#4caf50; font-weight:bold;">${stats.avgDays || '-'}</td>
+                </tr>`;
+            });
+            classHtml += '</tbody></table>';
+            document.getElementById('statsByClass').innerHTML = classHtml;
+        }
+
+        function populateMonthFilter() {
+            const select = document.getElementById('monthFilter');
+            if (!select) return;
+            
+            const months = new Set();
+            records.forEach(r => {
+                if (r.fechaRecepcion) {
+                    const month = r.fechaRecepcion.substring(0, 7);
+                    months.add(month);
+                }
+            });
+            
+            const sortedMonths = Array.from(months).sort().reverse();
+            select.innerHTML = '<option value="all">Todos los meses</option>';
+            sortedMonths.forEach(month => {
+                const [y, m] = month.split('-');
+                const option = document.createElement('option');
+                option.value = month;
+                option.textContent = `${y} - ${new Date(y, m-1).toLocaleString('es-ES', { month: 'long' })}`;
+                select.appendChild(option);
+            });
+        }
+
+        function applyMonthFilter() {
+            const select = document.getElementById('monthFilter');
+            const month = select.value;
+            if (month === 'all') {
+                renderStats(records);
+                showNotification('📆 Mostrando todos los meses', 'info');
+            } else {
+                const filtered = records.filter(r => r.fechaRecepcion && r.fechaRecepcion.startsWith(month));
+                renderStats(filtered);
+                showNotification(`📆 Mostrando ${filtered.length} registros de ${month}`, 'info');
+            }
+        }
+
+        function clearMonthFilter() {
+            document.getElementById('monthFilter').value = 'all';
+            renderStats(records);
+            showNotification('📆 Filtro eliminado', 'info');
+        }
+
+        function showStats() {
+            if (records.length === 0) {
+                showNotification('📊 No hay datos para mostrar estadísticas', 'warning');
+                return;
+            }
+            populateMonthFilter();
+            renderStats(records);
+            document.getElementById('statsModal').style.display = 'block';
+        }
+
+        // ============================================
+        // EVENTOS Y CERRAR MODALES
+        // ============================================
+        
+        window.onclick = function(event) {
+            ['backupModal', 'addModal', 'editModal', 'exitModal', 'statsModal'].forEach(modalId => {
+                const modal = document.getElementById(modalId);
+                if (event.target == modal) {
+                    modal.style.display = 'none';
+                }
+            });
+        };
+        
+        document.getElementById('fechaRecepcion').addEventListener('change', function() {
+            validateDates(this.value, document.getElementById('fechaRespuesta').value, 'errorRecepcion', 'errorRespuesta');
+        });
+        
+        document.getElementById('fechaRespuesta').addEventListener('change', function() {
+            validateDates(document.getElementById('fechaRecepcion').value, this.value, 'errorRecepcion', 'errorRespuesta');
+        });
+        
+        document.getElementById('editFechaRecepcion').addEventListener('change', function() {
+            validateDates(this.value, document.getElementById('editFechaRespuesta').value, 'errorEditRecepcion', 'errorEditRespuesta');
+        });
+        
+        document.getElementById('editFechaRespuesta').addEventListener('change', function() {
+            validateDates(document.getElementById('editFechaRecepcion').value, this.value, 'errorEditRecepcion', 'errorEditRespuesta');
+        });
+        
+        document.getElementById('sociedad').addEventListener('change', toggleSociedadInput);
+        document.getElementById('editSociedad').addEventListener('change', toggleEditSociedadInput);
+    </script>
+</body>
+</html>
